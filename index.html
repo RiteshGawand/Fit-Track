@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1118"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>FitTrack</title>
+<style>
+:root{--bg:#0b1118;--panel:#141e29;--panel2:#1b2937;--line:#263747;--txt:#f3f6fa;--muted:#91a1b2;--green:#63d6a3;--blue:#69b7ff;--purple:#b9a0ff;--orange:#ffb36b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;padding-bottom:90px}
+header{padding:calc(env(safe-area-inset-top) + 14px) 20px 14px;display:flex;justify-content:space-between;align-items:center;background:#0d151e;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}
+.brand{font-size:12px;letter-spacing:2px;font-weight:900;color:var(--green)}.tag{font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:1px}
+main{padding:20px;max-width:720px;margin:auto}.heading{font-size:29px;font-weight:900;margin:5px 0}.sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.label{font-size:10px;letter-spacing:1.2px;color:var(--muted);font-weight:900;margin-bottom:12px}
+.big{font-size:38px;font-weight:900}.green{color:var(--green)}.blue{color:var(--blue)}.muted{color:var(--muted);font-size:12px}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:12px;background:var(--green);color:#07130e;font-weight:850;padding:13px 14px;font-size:13px;cursor:pointer}
+button.secondary,.chip{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}button.small{padding:10px 8px;font-size:12px}
+input,select{width:100%;padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--txt);font-size:16px;margin:6px 0 12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#101923;border-top:1px solid var(--line);display:flex;padding:8px 4px calc(env(safe-area-inset-bottom) + 8px);z-index:3}
+nav button{background:transparent;color:var(--muted);padding:7px 2px;flex:1;font-size:10px;border:0}nav button.active{color:var(--green)}nav span{display:block;font-size:19px;margin-bottom:3px}
+.item{padding:12px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.item strong{font-size:13px}.item small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.bar{height:9px;background:var(--panel2);border-radius:9px;overflow:hidden;margin:14px 0}.bar i{display:block;height:100%;background:var(--blue);width:0}
+.chips{display:flex;gap:7px;overflow:auto;margin:0 0 12px}.chip{white-space:nowrap;padding:10px 12px;border-radius:11px;font-size:12px;font-weight:800}.chip.sel{background:var(--green);color:#07130e}
+.hidden{display:none!important}.notice{font-size:11px;color:var(--muted);line-height:1.5}.metric{background:var(--panel2);border-radius:14px;padding:13px}.metric b{font-size:23px;display:block;margin:5px 0}.danger{color:#ff858b}
+</style></head>
+<body>
+<header><div><div class="brand">FITTRACK</div><div class="tag">TRAIN · TRACK · IMPROVE</div></div><div style="font-weight:900;color:var(--green)">FT</div></header>
+<main id="app"></main>
+<nav id="nav">
+<button data-tab="Home" class="active"><span>⌂</span>Home</button><button data-tab="Workouts"><span>▣</span>Workouts</button><button data-tab="BMI"><span>◎</span>BMI</button><button data-tab="Water"><span>♧</span>Water</button><button data-tab="Progress"><span>↗</span>Progress</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+const plans=[{name:'Push Day',focus:'Chest · Shoulders · Triceps',items:['Barbell Bench Press','Incline Dumbbell Press','Shoulder Press','Lateral Raise','Triceps Pushdown']},{name:'Pull Day',focus:'Back · Rear delts · Biceps',items:['Lat Pulldown','Seated Cable Row','Single-arm Dumbbell Row','Face Pull','Dumbbell Curl']},{name:'Leg Day',focus:'Quads · Hamstrings · Glutes',items:['Squat','Leg Press','Romanian Deadlift','Leg Curl','Calf Raise']},{name:'Full Body',focus:'Full-body strength',items:['Goblet Squat','Push-up','Dumbbell Row','Dumbbell Shoulder Press','Plank']}];
+const exercises=[['Barbell Bench Press','Chest','Compound'],['Incline Dumbbell Press','Chest','Compound'],['Push-up','Chest','Bodyweight'],['Lat Pulldown','Back','Compound'],['Seated Cable Row','Back','Compound'],['Dumbbell Row','Back','Compound'],['Shoulder Press','Shoulders','Compound'],['Lateral Raise','Shoulders','Isolation'],['Face Pull','Shoulders','Isolation'],['Squat','Legs','Compound'],['Leg Press','Legs','Compound'],['Romanian Deadlift','Legs','Compound'],['Leg Curl','Legs','Isolation'],['Dumbbell Curl','Biceps','Isolation'],['Triceps Pushdown','Triceps','Isolation'],['Plank','Core','Bodyweight']];
+let state=JSON.parse(localStorage.getItem('fittrack-v1')||'null')||{water:[],goal:2500,lifts:[],profile:{name:'',email:''}};
+let tab='Home',planIndex=0,chosen='Barbell Bench Press';
+function save(){localStorage.setItem('fittrack-v1',JSON.stringify(state))}
+function today(){return new Date().toDateString()}
+function waterToday(){return state.water.filter(x=>x.day===today()).reduce((s,x)=>s+x.ml,0)}
+function addWater(n){state.water.push({ml:n,day:today(),time:Date.now()});save();render()}
+function head(t,s){return `<div class="heading">${t}</div><div class="sub">${s}</div>`}
+function card(label,body){return `<section class="card"><div class="label">${label}</div>${body}</section>`}
+function btn(text,fn,secondary=false){return `<button ${secondary?'class="secondary"':''} onclick="${fn}">${text}</button>`}
+function render(){
+$('#nav').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+let w=waterToday(),pct=Math.min(100,Math.round(w/(state.goal||2500)*100)),bmi=80/(1.68*1.68);
+if(tab==='Home')app.innerHTML=head('Good day.','Small steps. Stronger every day.')+
+card("TODAY'S ACTIVITY",`<div class="row"><div><div class="big">${w.toLocaleString()} ml</div><div class="muted">Water logged today</div></div><div style="text-align:right"><div class="big green">${pct}%</div><div class="muted">Hydration goal</div></div></div><div class="bar"><i style="width:${pct}%"></i></div><div class="row">${btn('+ 250 ml',"addWater(250)")}${btn('+ 500 ml',"addWater(500)",true)}</div>`) +
+`<div class="grid"><div class="metric"><div class="muted">Exercise entries</div><b>${state.lifts.length}</b></div><div class="metric"><div class="muted">BMI example</div><b>—</b></div></div>`+
+card('QUICK START',`<strong>Ready for your next session?</strong><p class="muted">Choose a plan and record your sets.</p>${btn('Explore workout plans',"go('Workouts')")}`)+
+card('YOUR DATA',`<p class="muted">Your workout and water entries are stored on this device in this browser.</p>${btn('View progress',"go('Progress')",true)}`);
+if(tab==='Workouts')app.innerHTML=head('Workouts','Choose a training split or browse the exercise library.')+
+`<div class="chips">${plans.map((p,i)=>`<button class="chip ${i===planIndex?'sel':''}" onclick="pickPlan(${i})">${p.name}</button>`).join('')}</div>`+
+card(plans[planIndex].name,`<div class="muted">${plans[planIndex].focus}</div>${plans[planIndex].items.map(n=>`<div class="item"><div><strong>${n}</strong><small>Suggested: 3 sets · 8–12 reps</small></div><span class="green">•</span></div>`).join('')}`)+
+card('EXERCISE LIBRARY',exercises.map(([n,m,t])=>`<div class="item"><div><strong>${n}</strong><small>${m} · ${t}</small></div><span class="green">＋</span></div>`).join(''));
+if(tab==='BMI')app.innerHTML=head('BMI calculator','Estimate body mass index from your measurements.')+
+card('YOUR MEASUREMENTS',`<label class="muted">Weight (kg)</label><input id="bw" type="number" inputmode="decimal" value="${state.bw||''}" placeholder="e.g. 70"><label class="muted">Height (cm)</label><input id="bh" type="number" inputmode="decimal" value="${state.bh||''}" placeholder="e.g. 175"><button onclick="calcBMI()">Calculate BMI</button>`) +
+card('YOUR RESULT',`<div class="big green" id="bmiResult">—</div><strong id="bmiLabel">Enter your measurements</strong><p class="notice">Adult categories: under 18.5 underweight; 18.5–24.9 healthy range; 25–29.9 overweight; 30+ obesity range. BMI is a screening measure, not a diagnosis. It does not directly measure body fat or distinguish muscle from fat.</p>`);
+if(tab==='Water')app.innerHTML=head('Water tracker','Build a steady hydration habit.')+
+card("TODAY'S INTAKE",`<div class="big blue">${w.toLocaleString()} ml</div><div class="muted">Daily goal ${state.goal} ml</div><div class="bar"><i style="width:${pct}%"></i></div><strong>${Math.max(0,state.goal-w).toLocaleString()} ml to go</strong>`) +
+card('ADD WATER',`<div class="row">${[150,250,500].map(n=>btn(`+${n} ml`,`addWater(${n})`,n!==250)).join('')}</div><label class="muted">Custom amount (ml)</label><input id="customWater" type="number" inputmode="numeric" value="250"><button onclick="customAdd()">Add custom amount</button>`) +
+card('DAILY GOAL',`<input id="goal" type="number" inputmode="numeric" value="${state.goal}"><button class="secondary" onclick="setGoal()">Save goal</button><p class="notice">Hydration needs vary by person, climate and activity. Set a goal appropriate for your needs.</p>`) +
+card('TODAY\\'S ENTRIES',state.water.filter(x=>x.day===today()).slice().reverse().map(x=>`<div class="item"><strong>${x.ml} ml</strong><small>${new Date(x.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||'<p class="muted">No entries yet.</p>');
+if(tab==='Progress')app.innerHTML=head('Progress','Log exercises and review your strength history.')+
+card('LOG AN EXERCISE',`<label class="muted">Exercise</label><select id="ex">${exercises.map(([n])=>`<option ${chosen===n?'selected':''}>${n}</option>`).join('')}</select><label class="muted">Weight lifted (kg)</label><input id="kg" type="number" inputmode="decimal" placeholder="e.g. 40"><label class="muted">Reps</label><input id="reps" type="number" inputmode="numeric" value="8"><button onclick="saveLift()">Save exercise entry</button>`) +
+card('PERSONAL RECORD SNAPSHOT',exercises.map(([n])=>{let best=Math.max(0,...state.lifts.filter(x=>x.exercise===n).map(x=>x.kg));return best?`<div class="item"><strong>${n}</strong><b class="green">${best} kg</b></div>`:''}).join('')||'<p class="muted">Your best lifts appear here after you log a workout.</p>')+
+card('RECENT TRAINING LOG',state.lifts.slice(0,20).map(x=>`<div class="item"><div><strong>${x.exercise}</strong><small>${x.reps} reps · ${x.day}</small></div><b class="green">${x.kg} kg</b></div>`).join('')||'<p class="muted">No entries yet.</p>')+
+card('LOCAL PROFILE',`<input id="pname" placeholder="Display name" value="${state.profile.name||''}"><input id="pemail" type="email" placeholder="Email (optional)" value="${state.profile.email||''}"><button class="secondary" onclick="saveProfile()">Save profile</button><p class="notice">This is a local profile only. Online accounts and cloud sync are not connected in this version.</p>`);
+}
+function go(t){tab=t;render()}function pickPlan(i){planIndex=i;render()}
+function calcBMI(){let w=Number($('#bw').value),h=Number($('#bh').value)/100;state.bw=$('#bw').value;state.bh=$('#bh').value;save();let v=w/(h*h);if(!(w>0&&h>0)){alert('Enter valid height and weight.');return}$('#bmiResult').textContent=v.toFixed(1);$('#bmiLabel').textContent=v<18.5?'Underweight':v<25?'Healthy range':v<30?'Overweight':'Obesity range'}
+function customAdd(){let n=Number($('#customWater').value);if(n>0&&n<=3000)addWater(n);else alert('Enter an amount from 1 to 3000 ml.')}
+function setGoal(){let n=Number($('#goal').value);if(n>0&&n<=10000){state.goal=n;save();render()}else alert('Enter a valid daily goal.')}
+function saveLift(){let kg=Number($('#kg').value),reps=Number($('#reps').value);if(!(kg>0&&reps>0)){alert('Enter a valid weight and rep count.');return}state.lifts.unshift({exercise:$('#ex').value,kg,reps,day:today()});save();render();alert('Exercise entry saved.')}
+function saveProfile(){state.profile={name:$('#pname').value,email:$('#pemail').value};save();alert('Profile saved on this device.')}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
+render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script></body></html>
